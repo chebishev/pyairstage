@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 import logging
 from datetime import timedelta
 
 from cachetools import TTLCache
 
-from .airstageApi import AirstageApi, ApiCloud, ApiLocal
-from .constants import *
+from airstageApi import AirstageApi, ApiCloud, ApiLocal
+from constants import *
 
 DATA_TYPES = int | float | str | bool
 
@@ -34,13 +36,15 @@ class AirstageAC:
         self._api = api
         self._lastGoodValue = TTLCache(maxsize=1000, ttl=cache_duration)
 
-    def refresh_parameters(
+    async def refresh_parameters(
         self, data: dict[str, DATA_TYPES] | None = None
     ) -> AirstageAC:
-        if not data:
-            devices = self._api.get_devices()
-            if not isinstance(self._dsn, devices):
+        if data is None:
+            devices = await self._api.get_devices()
+
+            if self._dsn not in devices:
                 raise AirstageACError(f"dsn not found {self._dsn}")
+                
             data = devices[self._dsn]
 
         for parameter in data["parameters"]:
